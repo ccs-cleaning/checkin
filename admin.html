@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CCS ลงเวลา — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{--g:#0f766e;--gl:#ccfbf1;--ink:#1f2937;--mut:#6b7280;--bd:#e5e7eb;--bg:#f8fafc;--red:#dc2626;--redl:#fee2e2;--yel:#a16207;--yell:#fef9c3;--grn:#15803d;--grnl:#dcfce7;--blu:#1d4ed8;--blul:#dbeafe}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+  header h1{font-size:1.15rem;margin:0}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav button{background:transparent;border:0;color:#ccfbf1;font-family:inherit;font-size:1rem;padding:8px 14px;border-radius:8px;cursor:pointer;position:relative}
+  nav button.on{background:rgba(255,255,255,.18);color:#fff;font-weight:700}
+  nav .cnt{background:#f97316;color:#fff;border-radius:999px;font-size:.72rem;padding:0 7px;margin-left:4px}
+  header .me{margin-left:auto;font-size:.9rem;opacity:.9}
+  main{padding:18px;max-width:1400px;margin:0 auto}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .bar h2{margin:0 12px 0 0;font-size:1.25rem}
+  input,select,textarea{font-family:inherit;font-size:.95rem;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+  button.btn{font-family:inherit;font-size:.92rem;padding:7px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+  button.pri{background:var(--g);color:#fff;border-color:var(--g)}
+  button.danger{color:var(--red);border-color:#fca5a5}
+  button.sm{padding:3px 9px;font-size:.82rem}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
+  .kpi .n{font-size:1.9rem;font-weight:700;line-height:1.1}
+  .kpi .l{color:var(--mut);font-size:.88rem}
+  .kpi.warn .n{color:var(--red)} .kpi.ok .n{color:var(--grn)}
+  .card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h3{margin:0 0 10px;font-size:1.05rem}
+  table{border-collapse:collapse;width:100%}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle;white-space:nowrap}
+  th{background:#f1f5f9;font-weight:600;font-size:.85rem;color:#334155;position:sticky;top:0}
+  td.num,th.num{text-align:right}
+  .tw{overflow:auto;max-height:70vh;border:1px solid var(--bd);border-radius:10px;background:#fff}
+  .b{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8rem;font-weight:600;background:#f1f5f9;color:#334155}
+  .b.red{background:var(--redl);color:var(--red)} .b.yel{background:var(--yell);color:var(--yel)} .b.grn{background:var(--grnl);color:var(--grn)} .b.blu{background:var(--blul);color:var(--blu)}
+  .mut{color:var(--mut)} .red{color:var(--red)} .grn{color:var(--grn)}
+  .site-h td{background:#f0fdfa;font-weight:700;color:var(--g)}
+  .emp-h td{background:#f8fafc;font-weight:700;border-top:2px solid #cbd5e1}
+  .tot td{background:#f1f5f9;font-weight:700}
+  .ph{cursor:pointer;text-decoration:none}
+  .cmp button{padding:2px 8px;margin-right:3px}
+  .cmp button.on.m{background:var(--grnl);border-color:var(--grn);color:var(--grn)}
+  .cmp button.on.x{background:var(--redl);border-color:var(--red);color:var(--red)}
+  .row-x td{background:#fff7f7}
+  #modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+  #modal.show{display:flex}
+  #modal .box{background:#fff;border-radius:14px;padding:18px;max-width:640px;width:100%;max-height:92vh;overflow:auto}
+  #modal label{display:block;font-weight:600;margin:10px 0 4px;font-size:.9rem}
+  #modal input,#modal select{width:100%}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #map{height:300px;border-radius:10px;margin-top:8px}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:30}
+  .center{max-width:420px;margin:60px auto;text-align:center}
+  .pic{width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;background:#eee}
+  .hide{display:none!important}
+  @media print{header,.bar,.noprint{display:none!important} .tw{max-height:none;overflow:visible;border:0} main{padding:0} th{position:static}}
+</style>
+</head>
+<body>
+<header class="noprint">
+  <h1>📍 CCS ลงเวลา</h1>
+  <nav id="nav" class="hide"></nav>
+  <div class="me" id="me"></div>
+</header>
+<main id="main"><div class="center mut">กำลังโหลด…</div></main>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var esc = App.esc, hm = App.hm;
+var D = null;            // ข้อมูลตั้งต้นจาก admin_init
+var TAB = 'today';
+var REP = null;          // รายงานงวดล่าสุด
+var MONTHS = ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+
+function toast(m){ var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(function(){ t.style.display = 'none'; }, 2600); }
+function modal(html){ $('mbox').innerHTML = html; $('modal').classList.add('show'); }
+function closeModal(){ $('modal').classList.remove('show'); }
+$('modal').onclick = function(e){ if (e.target.id === 'modal') closeModal(); };
+async function call(action, data){
+  try { var r = await App.api(action, data); if (!r.ok) { toast(r.error || 'ไม่สำเร็จ'); } return r; }
+  catch (e){ if (e.auth){ if (confirm(e.message + '\nเข้าสู่ระบบใหม่?')) App.relogin(); } else toast(e.message); return {ok:false}; }
+}
+function siteName(id){ var s = (D.sites || []).filter(function(x){ return x.id === id; })[0]; return s ? s.name : ''; }
+
+// ─────────────────── เริ่ม ───────────────────
+(async function(){
+  try {
+    if (!(await App.init())) return;
+    await boot();
+  } catch (e){ $('main').innerHTML = '<div class="center"><p class="red">' + esc(e.message) + '</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div>'; }
+})();
+
+async function boot(){
+  var r;
+  try { r = await App.api('admin_init'); }
+  catch (e){ if (e.auth) return App.relogin(); throw e; }
+  if (!r.ok) return claimScreen(r.error);
+  D = r;
+  $('me').textContent = D.me.name;
+  drawNav();
+  show(TAB);
+}
+
+function claimScreen(err){
+  $('main').innerHTML = '<div class="center card"><h3>ลงทะเบียนผู้ดูแล</h3>'
+    + '<p class="mut">บัญชี LINE นี้ยังไม่มีสิทธิ์ใช้ Dashboard<br>ใส่ "รหัสผู้ดูแล" จากแท็บ <b>ตั้งค่า</b> ใน Google Sheet (รายการ ADMIN_CODE)</p>'
+    + '<input id="ac" inputmode="numeric" style="width:100%;font-size:1.3rem;text-align:center" placeholder="รหัส 6 หลัก">'
+    + '<button class="btn pri" style="width:100%;margin-top:12px" id="acBtn">ยืนยัน</button>'
+    + '<p class="mut" style="font-size:.85rem;margin-top:14px">หรือให้ผู้ดูแลที่มีสิทธิ์อยู่แล้วเพิ่มบัญชีของคุณในเมนู ตั้งค่า</p></div>';
+  $('acBtn').onclick = async function(){
+    var r = await call('admin_claim', {code: $('ac').value});
+    if (r.ok){ toast('ลงทะเบียนสำเร็จ'); boot(); }
+  };
+}
+
+function drawNav(){
+  var pend = D.links.filter(function(l){ return l.status === 'รออนุมัติ'; }).length + D.fixes.length;
+  var tabs = [['today','วันนี้'],['report','รายงานงวด'],['approve','อนุมัติ' + (pend ? '<span class="cnt">' + pend + '</span>' : '')],['settings','ตั้งค่า']];
+  $('nav').innerHTML = tabs.map(function(t){ return '<button data-t="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
+  $('nav').classList.remove('hide');
+  Array.prototype.forEach.call($('nav').querySelectorAll('button'), function(b){ b.onclick = function(){ show(b.dataset.t); }; });
+}
+function show(t){
+  TAB = t; drawNav();
+  ({today:tabToday, report:tabReport, approve:tabApprove, settings:tabSettings})[t]();
+}
+async function reloadInit(){ var r = await call('admin_init'); if (r.ok){ D = r; drawNav(); } }
+
+// ─────────────────── รูปถ่าย ───────────────────
+async function viewPhoto(id, title){
+  if (!id) return;
+  modal('<h3>' + esc(title||'รูปถ่าย') + '</h3><div class="mut">กำลังโหลด…</div>');
+  var r = await call('photo', {id:id});
+  $('mbox').innerHTML = '<h3>' + esc(title||'รูปถ่าย') + '</h3>'
+    + (r.ok ? '<img src="' + r.dataUrl + '" style="width:100%;max-width:420px;border-radius:12px;display:block;margin:0 auto">' : '<p class="red">' + esc(r.error||'') + '</p>')
+    + '<div style="text-align:right;margin-top:12px"><button class="btn" onclick="closeModal()">ปิด</button></div>';
+}
+function phLink(id, title){ return id ? '<a class="ph" title="ดูรูป" onclick="viewPhoto(\'' + esc(id) + '\',\'' + esc(title).replace(/'/g,'') + '\')">📷</a>' : ''; }
+
+// ─────────────────── แท็บ: วันนี้ ───────────────────
+var TODAY_DATE = null, TODAY_SITE = '';
+async function tabToday(){
+  TODAY_DATE = TODAY_DATE || D.today;
+  $('main').innerHTML = '<div class="bar"><h2>ภาพรวมรายวัน</h2>'
+    + '<input type="date" id="tdDate" value="' + TODAY_DATE + '">'
+    + '<select id="tdSite"><option value="">ทุกโรงงาน</option>' + D.sites.map(function(s){ return '<option value="' + esc(s.name) + '"' + (TODAY_SITE === s.name ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select>'
+    + '<button class="btn" id="tdRe">🔄 รีเฟรช</button><span class="mut" id="tdTime"></span></div><div id="tdBody" class="mut">กำลังโหลด…</div>';
+  $('tdDate').onchange = function(){ TODAY_DATE = this.value; loadToday(); };
+  $('tdSite').onchange = function(){ TODAY_SITE = this.value; loadToday(); };
+  $('tdRe').onclick = loadToday;
+  loadToday();
+}
+async function loadToday(){
+  var r = await call('today', {date: TODAY_DATE});
+  if (!r.ok) return;
+  $('tdTime').textContent = r.isToday ? 'ข้อมูล ณ ' + r.now + ' น.' : '';
+  var list = r.list.filter(function(x){ return !TODAY_SITE || x.site === TODAY_SITE; });
+  var k = r.kpi;
+  var pend = D.links.filter(function(l){ return l.status === 'รออนุมัติ'; }).length + D.fixes.length;
+  var html = '<div class="kpis">'
+    + kpi(k.in + ' / ' + k.total, 'เข้างานแล้ว', 'ok')
+    + kpi(k.notYet, 'ยังไม่เข้างาน (เลยเวลาแล้ว)', k.notYet ? 'warn' : '')
+    + kpi(k.late, 'สาย', k.late ? 'warn' : '')
+    + kpi(k.out, 'ออกงานแล้ว', '')
+    + kpi(k.open, 'อาจลืมกดออก', k.open ? 'warn' : '')
+    + kpi(r.rejects.length, 'กดไม่สำเร็จ (นอกพื้นที่/GPS)', r.rejects.length ? 'warn' : '')
+    + '</div>';
+  if (pend) html += '<div class="card" style="background:#fff7ed;border-color:#fed7aa">มีรายการรออนุมัติ ' + pend + ' รายการ <button class="btn sm" onclick="show(\'approve\')">ไปที่หน้าอนุมัติ</button></div>';
+
+  // จัดกลุ่มตามโรงงาน, รายการที่ต้องตามขึ้นก่อน
+  var order = {'ยังไม่เข้างาน':0,'ยังไม่กดออก':1,'ทำงานอยู่':2,'ยังไม่ถึงเวลา':3,'ออกแล้ว':4,'ไม่มีกะประจำ':5};
+  var groups = {};
+  list.forEach(function(x){ var g = x.site || '(ยังไม่ระบุโรงงาน)'; (groups[g] = groups[g] || []).push(x); });
+  html += '<div class="tw"><table><thead><tr><th>พนักงาน</th><th>กะ</th><th>สถานะ</th><th>เข้า</th><th>ออก</th><th class="num">สาย</th><th class="num">OT ก่อน</th><th class="num">OT หลัง</th><th>ต้องตามดู</th></tr></thead><tbody>';
+  Object.keys(groups).sort().forEach(function(g){
+    var arr = groups[g].sort(function(a,b){ return (order[a.status]||9) - (order[b.status]||9) || (a.code < b.code ? -1 : 1); });
+    var inN = arr.filter(function(x){ return x.day && x.day.in; }).length;
+    html += '<tr class="site-h"><td colspan="9">' + esc(g) + ' <span class="mut" style="font-weight:400">— เข้างาน ' + inN + '/' + arr.length + ' คน</span></td></tr>';
+    arr.forEach(function(x){
+      var d = x.day || {};
+      html += '<tr><td>' + esc(x.name) + ' <span class="mut">' + esc(x.code) + '</span></td><td class="mut">' + esc(x.shift) + '</td>'
+        + '<td>' + badge(x.status) + '</td>'
+        + '<td>' + (d.in ? esc(d.in) + ' ' + phLink(d.in_photo, x.name + ' เข้างาน ' + d.in) : '') + '</td>'
+        + '<td>' + (d.out ? esc(d.out) + (d.out_date && d.out_date !== r.date ? '<sup>+1</sup>' : '') + ' ' + phLink(d.out_photo, x.name + ' ออกงาน ' + d.out) : '') + '</td>'
+        + '<td class="num ' + (d.late ? 'red' : '') + '">' + (d.late || '') + '</td><td class="num">' + (d.otBefore || '') + '</td><td class="num">' + (d.otAfter || '') + '</td>'
+        + '<td class="red">' + esc(x.alert) + (d.notes && d.notes.length ? ' <span class="mut">' + esc(d.notes.join(', ')) + '</span>' : '') + '</td></tr>';
+    });
+  });
+  if (!list.length) html += '<tr><td colspan="9" class="mut">ยังไม่มีพนักงานในรายชื่อ — เพิ่มในแท็บ "พนักงาน" ของ Google Sheet</td></tr>';
+  html += '</tbody></table></div><p class="mut" style="font-size:.85rem">สาย / OT เป็นนาที · OT นับตามจริงไม่เกินเพดานของกะ · กะดึกนับเป็นงานของวันที่เข้างาน (<sup>+1</sup> = ออกวันถัดไป)</p>';
+
+  if (r.rejects.length){
+    html += '<div class="card"><h3>กดลงเวลาไม่สำเร็จวันนี้</h3><div class="tw" style="max-height:300px"><table><thead><tr><th>เวลา</th><th>พนักงาน</th><th>ประเภท</th><th>โรงงานที่ใกล้สุด</th><th class="num">ระยะ (ม.)</th><th class="num">GPS ±ม.</th><th>สาเหตุ</th></tr></thead><tbody>'
+      + r.rejects.map(function(x){ return '<tr><td>' + esc(x.ts) + '</td><td>' + esc(x.name) + ' <span class="mut">' + esc(x.code) + '</span></td><td>' + esc(x.type) + '</td><td>' + esc(x.near) + '</td><td class="num">' + esc(x.dist) + '</td><td class="num">' + esc(x.acc) + '</td><td class="mut">' + esc(x.reason) + '</td></tr>'; }).join('')
+      + '</tbody></table></div><p class="mut" style="font-size:.85rem">ถ้าโรงงานไหนกดไม่ผ่านบ่อย ลองขยายรัศมีหรือปรับหมุดในหน้า ตั้งค่า</p></div>';
+  }
+  $('tdBody').classList.remove('mut');
+  $('tdBody').innerHTML = html;
+}
+function kpi(n, l, cls){ return '<div class="kpi ' + (cls||'') + '"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'; }
+function badge(s){
+  var c = {'ยังไม่เข้างาน':'red','ยังไม่กดออก':'red','ทำงานอยู่':'blu','ออกแล้ว':'grn','ยังไม่ถึงเวลา':'','ไม่มีกะประจำ':'yel'}[s];
+  return '<span class="b ' + (c||'') + '">' + esc(s) + '</span>';
+}
+
+// ─────────────────── แท็บ: รายงานงวด ───────────────────
+var RP = null;
+function defaultPeriod(){
+  var p = D.today.split('-').map(Number);
+  // งวดที่เพิ่งจบ/กำลังเป็นอยู่
+  return {y:p[0] + 543, m:p[1], p: p[2] <= 15 ? 1 : 2};
+}
+function tabReport(){
+  RP = RP || Object.assign(defaultPeriod(), {emp:'', site:'', onlyIssue:false});
+  var years = [RP.y - 1, RP.y, RP.y + 1];
+  $('main').innerHTML = '<div class="bar noprint"><h2>รายงานงวด</h2>'
+    + '<select id="rY">' + years.map(function(y){ return '<option' + (y === RP.y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>'
+    + '<select id="rM">' + MONTHS.slice(1).map(function(m,i){ return '<option value="' + (i+1) + '"' + (i+1 === RP.m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>'
+    + '<select id="rP"><option value="1"' + (RP.p === 1 ? ' selected' : '') + '>งวด 1 (1–15)</option><option value="2"' + (RP.p === 2 ? ' selected' : '') + '>งวด 2 (16–สิ้นเดือน)</option></select>'
+    + '<button class="btn pri" id="rGo">แสดง</button>'
+    + '<select id="rE"><option value="">พนักงานทุกคน</option></select>'
+    + '<select id="rS"><option value="">ทุกโรงงาน</option>' + D.sites.map(function(s){ return '<option>' + esc(s.name) + '</option>'; }).join('') + '</select>'
+    + '<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="rI"> เฉพาะที่มีปัญหา</label>'
+    + '<button class="btn" id="rCsv">⬇️ Excel (CSV)</button><button class="btn" onclick="window.print()">🖨️ พิมพ์</button></div>'
+    + '<div id="rBody" class="mut">เลือกงวดแล้วกด "แสดง"</div>';
+  $('rGo').onclick = loadReport;
+  $('rE').onchange = function(){ RP.emp = this.value; drawReport(); };
+  $('rS').onchange = function(){ RP.site = this.value; drawReport(); };
+  $('rI').onchange = function(){ RP.onlyIssue = this.checked; drawReport(); };
+  $('rCsv').onclick = exportCsv;
+  if (REP && REP._key === key()) drawReport(); else loadReport();
+}
+function key(){ return [RP.y, RP.m, RP.p].join('-'); }
+async function loadReport(){
+  RP.y = +$('rY').value; RP.m = +$('rM').value; RP.p = +$('rP').value;
+  $('rBody').innerHTML = 'กำลังโหลด…';
+  var r = await call('report', {year:RP.y, month:RP.m, period:RP.p});
+  if (!r.ok) return;
+  REP = r; REP._key = key();
+  $('rE').innerHTML = '<option value="">พนักงานทุกคน</option>' + r.employees.map(function(e){ return '<option value="' + esc(e.code) + '"' + (RP.emp === e.code ? ' selected' : '') + '>' + esc(e.code + ' ' + e.name) + '</option>'; }).join('');
+  drawReport();
+}
+function issue(d){ return d.late || d.early || (d.flags && d.flags.length) || (d.compare && d.compare.result === 'ไม่ตรง'); }
+function filtered(){
+  return REP.days.filter(function(d){
+    return (!RP.emp || d.code === RP.emp) && (!RP.site || d.site === RP.site) && (!RP.onlyIssue || issue(d));
+  });
+}
+function drawReport(){
+  if (!REP) return;
+  var days = filtered();
+  var checked = REP.days.filter(function(d){ return d.compare && d.compare.result; });
+  var match = checked.filter(function(d){ return d.compare.result === 'ตรง'; }).length;
+  var tot = {days:0, late:0, otB:0, otA:0, early:0, work:0, miss:0};
+  REP.days.forEach(function(d){ if (d.in) tot.days++; tot.late += d.late; tot.otB += d.otBefore; tot.otA += d.otAfter; tot.early += d.early; tot.work += d.workMin || 0; if (d.flags.length) tot.miss++; });
+  var html = '<div class="kpis noprint">'
+    + kpi(REP.days.length, 'วันทำงานที่มีบันทึก', '')
+    + kpi(checked.length + ' / ' + REP.days.length, 'ตรวจเทียบใบลงเวลาแล้ว', '')
+    + kpi(checked.length ? Math.round(match*100/checked.length) + '%' : '–', 'ตรงกับใบลงเวลามือ', checked.length && match < checked.length ? 'warn' : 'ok')
+    + kpi(tot.miss, 'วันที่ข้อมูลไม่ครบ', tot.miss ? 'warn' : '')
+    + kpi(hm(tot.otB + tot.otA), 'OT รวม (ชม.:นาที)', '')
+    + kpi(tot.late, 'สายรวม (นาที)', tot.late ? 'warn' : '')
+    + '</div>';
+  html += '<h3 style="margin:4px 0 8px">รายงานเวลาทำงาน ' + App.thaiDate(REP.from, {year:'numeric'}) + ' – ' + App.thaiDate(REP.to, {year:'numeric'}) + '</h3>';
+  html += '<div class="tw"><table><thead><tr><th>วันที่</th><th>เข้า</th><th>ออก</th><th>โรงงาน / กะ</th><th class="num">สาย</th><th class="num">OT ก่อน</th><th class="num">OT หลัง</th><th class="num">ออกก่อน</th><th class="num">เวลางาน</th><th>หมายเหตุ</th><th class="noprint">เทียบใบลงเวลามือ</th></tr></thead><tbody>';
+  var byEmp = {};
+  days.forEach(function(d){ (byEmp[d.code] = byEmp[d.code] || []).push(d); });
+  var empName = {}; REP.employees.forEach(function(e){ empName[e.code] = e.name; });
+  Object.keys(byEmp).sort().forEach(function(code){
+    var arr = byEmp[code], s = {n:0, late:0, otB:0, otA:0, early:0, work:0};
+    html += '<tr class="emp-h"><td colspan="11">' + esc(code) + ' ' + esc(empName[code] || arr[0].emp_name) + '</td></tr>';
+    arr.forEach(function(d){
+      if (d.in) s.n++; s.late += d.late; s.otB += d.otBefore; s.otA += d.otAfter; s.early += d.early; s.work += d.workMin || 0;
+      var cm = d.compare || {};
+      var idx = REP.days.indexOf(d);
+      var notes = d.flags.concat(d.notes || []);
+      html += '<tr class="' + (cm.result === 'ไม่ตรง' ? 'row-x' : '') + '">'
+        + '<td>' + App.thaiDate(d.work_date, {weekday:'short'}) + '</td>'
+        + '<td>' + esc(d.in) + ' ' + phLink(d.in_photo, (empName[code]||'') + ' เข้างาน') + '</td>'
+        + '<td>' + esc(d.out) + (d.out_date && d.out_date !== d.work_date ? '<sup>+1</sup>' : '') + ' ' + phLink(d.out_photo, (empName[code]||'') + ' ออกงาน') + '</td>'
+        + '<td class="mut">' + esc(d.site) + (d.shift ? ' · ' + esc(d.shift) : '') + '</td>'
+        + '<td class="num ' + (d.late ? 'red' : '') + '">' + (d.late || '') + '</td>'
+        + '<td class="num">' + (d.otBefore || '') + '</td><td class="num">' + (d.otAfter || '') + '</td>'
+        + '<td class="num ' + (d.early ? 'red' : '') + '">' + (d.early || '') + '</td>'
+        + '<td class="num">' + hm(d.workMin) + '</td>'
+        + '<td class="' + (d.flags.length ? 'red' : 'mut') + '" style="white-space:normal;min-width:140px">' + esc(notes.join(', ')) + '</td>'
+        + '<td class="cmp noprint">'
+        + '<button class="btn sm m' + (cm.result === 'ตรง' ? ' on' : '') + '" onclick="setCmp(' + idx + ',\'match\')">✓ ตรง</button>'
+        + '<button class="btn sm x' + (cm.result === 'ไม่ตรง' ? ' on' : '') + '" onclick="setCmp(' + idx + ',\'mismatch\')">✗ ไม่ตรง</button>'
+        + (cm.note ? '<span class="mut" title="' + esc(cm.note) + '"> 💬 ' + esc(cm.note.slice(0,24)) + '</span>' : '') + '</td></tr>';
+    });
+    html += '<tr class="tot"><td colspan="4">รวม ' + s.n + ' วัน</td><td class="num">' + (s.late || '') + '</td><td class="num">' + (s.otB || '') + '</td><td class="num">' + (s.otA || '') + '</td><td class="num">' + (s.early || '') + '</td><td class="num">' + hm(s.work) + '</td><td colspan="2" class="mut" style="font-weight:400">OT รวม ' + hm(s.otB + s.otA) + ' ชม.</td></tr>';
+  });
+  if (!days.length) html += '<tr><td colspan="11" class="mut">ไม่มีข้อมูลในงวดนี้</td></tr>';
+  html += '</tbody></table></div><p class="mut" style="font-size:.85rem">สาย / OT / ออกก่อน เป็นนาที · เวลางาน = ความยาวกะ − พัก − สาย − ออกก่อน (ชม.:นาที) · รายงานนี้ใช้ติดตามเท่านั้น ยังไม่ส่งเข้า payroll</p>';
+  $('rBody').classList.remove('mut');
+  $('rBody').innerHTML = html;
+}
+async function setCmp(idx, result){
+  var d = REP.days[idx], cur = d.compare && d.compare.result;
+  var want = result === 'match' ? 'ตรง' : 'ไม่ตรง';
+  if (cur === want) result = 'clear';
+  var note = '';
+  if (result === 'mismatch'){
+    note = prompt('ใบลงเวลามือเขียนว่าอย่างไร? (เช่น เข้า 07:55 ออก 17:30)', (d.compare && d.compare.note) || '');
+    if (note === null) return;
+  }
+  var r = await call('save_compare', {work_date:d.work_date, code:d.code, result:result, note:note});
+  if (r.ok){ d.compare = result === 'clear' ? null : {result:want, note:note}; drawReport(); }
+}
+function exportCsv(){
+  if (!REP) return;
+  var rows = [['รหัส','ชื่อ','วันที่','เข้า','ออก','ออกวันถัดไป','โรงงาน','กะ','สาย (นาที)','OT ก่อน (นาที)','OT หลัง (นาที)','ออกก่อน (นาที)','เวลางาน (นาที)','หมายเหตุ','เทียบใบลงเวลา','หมายเหตุการเทียบ']];
+  filtered().forEach(function(d){
+    var c = d.compare || {};
+    rows.push([d.code, d.emp_name, d.work_date, d.in, d.out, d.out_date && d.out_date !== d.work_date ? 'ใช่' : '', d.site, d.shift,
+      d.late, d.otBefore, d.otAfter, d.early, d.workMin == null ? '' : d.workMin, d.flags.concat(d.notes||[]).join(' / '), c.result || '', c.note || '']);
+  });
+  var csv = '﻿' + rows.map(function(r){ return r.map(function(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }).join(','); }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'รายงานลงเวลา_' + RP.y + '-' + String(RP.m).padStart(2,'0') + '_งวด' + RP.p + '.csv';
+  a.click();
+}
+
+// ─────────────────── แท็บ: อนุมัติ ───────────────────
+async function tabApprove(){
+  await reloadInit();
+  var pend = D.links.filter(function(l){ return l.status === 'รออนุมัติ'; });
+  var appr = D.links.filter(function(l){ return l.status === 'อนุมัติ'; });
+  var html = '<div class="bar"><h2>อนุมัติ</h2></div>';
+  html += '<div class="card"><h3>ขอผูก LINE กับรหัสพนักงาน (' + pend.length + ')</h3>'
+    + (pend.length ? '<table><thead><tr><th>บัญชี LINE</th><th>ขอผูกกับ</th><th>วันที่ขอ</th><th></th></tr></thead><tbody>' + pend.map(function(l){
+        return '<tr><td>' + (l.picture ? '<img class="pic" src="' + esc(l.picture) + '">' : '') + esc(l.line_name) + '</td><td><b>' + esc(l.code) + '</b> ' + esc(l.emp_name) + '</td><td class="mut">' + esc(l.requested) + '</td>'
+          + '<td><button class="btn sm pri" onclick="linkDo(' + l.row + ',\'' + esc(l.user_id) + '\',\'approve\')">อนุมัติ</button> <button class="btn sm danger" onclick="linkDo(' + l.row + ',\'' + esc(l.user_id) + '\',\'reject\')">ปฏิเสธ</button></td></tr>';
+      }).join('') + '</tbody></table><p class="mut" style="font-size:.85rem">ตรวจว่าชื่อ/รูปใน LINE เป็นพนักงานคนนั้นจริงก่อนอนุมัติ</p>' : '<p class="mut">ไม่มีรายการ</p>')
+    + '</div>';
+  html += '<div class="card"><h3>คำขอแก้เวลา (' + D.fixes.length + ')</h3>'
+    + (D.fixes.length ? '<table><thead><tr><th>พนักงาน</th><th>วันที่ทำงาน</th><th>แก้</th><th>เวลา</th><th>เหตุผล</th><th>ผู้ขอ</th><th></th></tr></thead><tbody>' + D.fixes.map(function(f){
+        return '<tr><td>' + esc(f.code) + ' ' + esc(f.emp_name) + '</td><td>' + App.thaiDate(f.work_date) + '</td><td>' + esc(f.type) + '</td><td><b>' + esc(f.time) + '</b></td><td style="white-space:normal">' + esc(f.reason) + '</td><td class="mut">' + esc(f.requested_by) + '</td>'
+          + '<td><button class="btn sm pri" onclick="fixDo(\'' + esc(f.id) + '\',\'approve\')">อนุมัติ</button> <button class="btn sm danger" onclick="fixDo(\'' + esc(f.id) + '\',\'reject\')">ปฏิเสธ</button></td></tr>';
+      }).join('') + '</tbody></table><p class="mut" style="font-size:.85rem">อนุมัติแล้ว ระบบจะใช้เวลานี้แทนเวลาเดิมของวันนั้น (เวลาเดิมยังเก็บไว้ในชีต สถานะ "ยกเลิก")</p>' : '<p class="mut">ไม่มีรายการ</p>')
+    + '</div>';
+  html += '<div class="card"><h3>บัญชีที่ผูกแล้ว (' + appr.length + ')</h3>'
+    + (appr.length ? '<div class="tw" style="max-height:420px"><table><thead><tr><th>รหัส</th><th>พนักงาน</th><th>บัญชี LINE</th><th>อนุมัติเมื่อ</th><th></th></tr></thead><tbody>' + appr.map(function(l){
+        return '<tr><td>' + esc(l.code) + '</td><td>' + esc(l.emp_name) + '</td><td>' + (l.picture ? '<img class="pic" src="' + esc(l.picture) + '">' : '') + esc(l.line_name) + '</td><td class="mut">' + esc(l.decided) + '</td>'
+          + '<td><button class="btn sm danger" onclick="linkDo(' + l.row + ',\'' + esc(l.user_id) + '\',\'revoke\')">ยกเลิกการผูก</button></td></tr>';
+      }).join('') + '</tbody></table></div><p class="mut" style="font-size:.85rem">พนักงานเปลี่ยนมือถือ/บัญชี LINE: ให้ลงทะเบียนใหม่จากเครื่องใหม่ แล้วอนุมัติ บัญชีเก่าจะถูกยกเลิกเอง</p>' : '<p class="mut">ยังไม่มี</p>')
+    + '</div>';
+  $('main').innerHTML = html;
+}
+async function linkDo(row, uid, decision){
+  if (decision !== 'approve' && !confirm(decision === 'revoke' ? 'ยกเลิกการผูกบัญชีนี้?' : 'ปฏิเสธคำขอนี้?')) return;
+  var r = await call('link_decide', {row:row, user_id:uid, decision:decision});
+  if (r.ok){ toast('บันทึกแล้ว'); tabApprove(); }
+}
+async function fixDo(id, decision){
+  if (decision !== 'approve' && !confirm('ปฏิเสธคำขอนี้?')) return;
+  var r = await call('fix_decide', {id:id, decision:decision});
+  if (r.ok){ toast('บันทึกแล้ว'); REP = null; tabApprove(); }
+}
+
+// ─────────────────── แท็บ: ตั้งค่า ───────────────────
+async function tabSettings(){
+  await reloadInit();
+  var html = '<div class="bar"><h2>ตั้งค่า</h2><a class="btn" href="' + esc(D.sheetUrl) + '" target="_blank" style="text-decoration:none;color:inherit">📄 เปิด Google Sheet</a></div>';
+  html += '<div class="card"><div class="bar" style="margin:0 0 8px"><h3 style="margin:0">โรงงาน / จุดลงเวลา</h3><button class="btn pri sm" onclick="editSite()">+ เพิ่มโรงงาน</button></div>'
+    + (D.sites.length ? '<table><thead><tr><th>รหัส</th><th>ชื่อ</th><th>พิกัด</th><th class="num">รัศมี</th><th>สถานะ</th><th></th></tr></thead><tbody>' + D.sites.map(function(s){
+        return '<tr><td>' + esc(s.id) + '</td><td>' + esc(s.name) + '</td><td class="mut">' + s.lat.toFixed(5) + ', ' + s.lng.toFixed(5) + ' <a target="_blank" href="https://www.google.com/maps?q=' + s.lat + ',' + s.lng + '">แผนที่</a></td><td class="num">' + s.radius + ' ม.</td><td>' + (s.active ? '<span class="b grn">ใช้งาน</span>' : '<span class="b">ปิด</span>') + '</td><td><button class="btn sm" onclick="editSite(\'' + esc(s.id) + '\')">แก้ไข</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="mut">ยังไม่มีโรงงาน — กด "+ เพิ่มโรงงาน" (ทำที่หน้างานจะง่ายที่สุด: กด "ใช้ตำแหน่งปัจจุบัน")</p>')
+    + '</div>';
+  html += '<div class="card"><div class="bar" style="margin:0 0 8px"><h3 style="margin:0">กะทำงาน</h3><button class="btn pri sm" onclick="editShift()"' + (D.sites.length ? '' : ' disabled') + '>+ เพิ่มกะ</button></div>'
+    + (D.shifts.length ? '<table><thead><tr><th>รหัส</th><th>โรงงาน</th><th>ชื่อกะ</th><th>เวลา</th><th class="num">พัก</th><th class="num">OT ก่อนสูงสุด</th><th class="num">OT หลังสูงสุด</th><th>สถานะ</th><th></th></tr></thead><tbody>' + D.shifts.map(function(h){
+        var night = h.end <= h.start;
+        return '<tr><td>' + esc(h.id) + '</td><td>' + esc(siteName(h.site_id)) + '</td><td>' + esc(h.name) + '</td><td>' + h.start + '–' + h.end + (night ? ' <span class="b blu">ข้ามวัน</span>' : '') + '</td><td class="num">' + h.brk + ' น.</td><td class="num">' + h.ot_before + ' น.</td><td class="num">' + h.ot_after + ' น.</td><td>' + (h.active ? '<span class="b grn">ใช้งาน</span>' : '<span class="b">ปิด</span>') + '</td><td><button class="btn sm" onclick="editShift(\'' + esc(h.id) + '\')">แก้ไข</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="mut">ยังไม่มีกะ — ถ้าไม่ตั้งกะ ระบบบันทึกเวลาได้ แต่จะคำนวณสาย/OT ไม่ได้</p>')
+    + '<p class="mut" style="font-size:.85rem">โรงงานหนึ่งมีได้หลายกะ ระบบเลือกกะที่เวลาเข้าใกล้เวลาที่กดที่สุดให้อัตโนมัติ · ตั้ง OT สูงสุดเป็น 0 = ไม่มี OT ช่วงนั้น</p></div>';
+  // ผู้ดูแล
+  var appr = D.links.filter(function(l){ return l.status === 'อนุมัติ'; });
+  html += '<div class="card"><h3>ผู้ดูแลและหัวหน้างาน</h3><table><thead><tr><th>ชื่อ</th><th>บทบาท</th><th></th></tr></thead><tbody>'
+    + D.admins.map(function(a){
+        return '<tr><td>' + esc(a.name) + '</td><td>' + esc(a.role) + '</td><td>' + (a.user_id === D.me.user_id ? '<span class="mut">(คุณ)</span>' :
+          '<button class="btn sm danger" onclick="adminDo(\'' + esc(a.user_id) + '\',null,true)">เอาสิทธิ์ออก</button>') + '</td></tr>';
+      }).join('') + '</tbody></table>'
+    + '<div class="bar" style="margin-top:10px"><select id="newAdm"><option value="">— เลือกพนักงานที่ผูก LINE แล้ว —</option>' + appr.map(function(l){ return '<option value="' + esc(l.user_id) + '" data-n="' + esc(l.emp_name) + '">' + esc(l.code + ' ' + l.emp_name) + '</option>'; }).join('') + '</select>'
+    + '<select id="newRole"><option>หัวหน้างาน</option><option>ผู้ดูแล</option></select><button class="btn pri sm" onclick="addAdmin()">เพิ่ม</button></div>'
+    + '<p class="mut" style="font-size:.85rem"><b>หัวหน้างาน</b> ลงเวลาแทนพนักงานที่ไม่มีมือถือได้ (เห็นปุ่มในหน้าลงเวลา) · <b>ผู้ดูแล</b> ใช้ Dashboard นี้ได้ทั้งหมด · ผู้ดูแลที่ไม่ใช่พนักงาน ให้ใช้รหัส ADMIN_CODE ลงทะเบียนเอง</p></div>';
+  html += '<div class="card"><h3>รายชื่อพนักงาน</h3><p>แก้ไขในแท็บ <b>พนักงาน</b> ของ Google Sheet (คัดลอกรหัส-ชื่อจากระบบ payroll มาวางได้) — ตอนนี้มี ' + D.employees.length + ' คน</p>'
+    + '<p class="mut" style="font-size:.9rem">คอลัมน์ "โรงงานประจำ" และ "กะประจำ" ใส่รหัส เช่น S01 / H01 (ไม่บังคับ) ใช้แสดงว่า "ยังไม่เข้างาน" ในหน้าวันนี้ · ใส่ FALSE ในคอลัมน์ "ใช้งาน" เมื่อพนักงานลาออก</p>'
+    + '<p class="mut" style="font-size:.9rem">เก็บรูปไว้ ' + esc(D.settings.PHOTO_KEEP_DAYS) + ' วัน · GPS คลาดเคลื่อนเกิน ' + esc(D.settings.GPS_MAX_ACCURACY) + ' ม. ให้ลองใหม่ (แก้ได้ในแท็บ ตั้งค่า ของชีต)</p></div>';
+  $('main').innerHTML = html;
+}
+async function adminDo(uid, role, remove, name){
+  if (remove && !confirm('เอาสิทธิ์ออก?')) return;
+  var r = await call('save_admin', {user_id:uid, role:role, remove:!!remove, name:name});
+  if (r.ok){ toast('บันทึกแล้ว'); tabSettings(); }
+}
+function addAdmin(){
+  var sel = $('newAdm'); if (!sel.value) return toast('กรุณาเลือกพนักงาน');
+  adminDo(sel.value, $('newRole').value, false, sel.options[sel.selectedIndex].dataset.n);
+}
+
+var MAP = null;
+function editSite(id){
+  var s = D.sites.filter(function(x){ return x.id === id; })[0] || {name:'', lat:18.7883, lng:98.9853, radius:+D.settings.DEFAULT_RADIUS || 200, active:true, _new:true};
+  modal('<h3>' + (s._new ? 'เพิ่มโรงงาน' : 'แก้ไขโรงงาน ' + esc(s.id)) + '</h3>'
+    + '<label>ชื่อโรงงาน / จุดลงเวลา</label><input id="sN" value="' + esc(s.name) + '" placeholder="เช่น โรงงาน ABC นิคมลำพูน">'
+    + '<div class="grid2"><div><label>ละติจูด</label><input id="sLa" value="' + s.lat + '"></div><div><label>ลองจิจูด</label><input id="sLo" value="' + s.lng + '"></div></div>'
+    + '<div class="grid2"><div><label>รัศมีที่ลงเวลาได้ (เมตร)</label><input id="sR" type="number" min="20" max="5000" value="' + s.radius + '"></div>'
+    + '<div><label>สถานะ</label><select id="sA"><option value="1">ใช้งาน</option><option value="0"' + (s.active ? '' : ' selected') + '>ปิด</option></select></div></div>'
+    + '<div class="bar" style="margin:10px 0 0"><button class="btn sm" id="sHere">📍 ใช้ตำแหน่งปัจจุบัน</button><input id="sQ" placeholder="วางลิงก์ Google Maps หรือพิกัด เช่น 18.78,98.98" style="flex:1"><button class="btn sm" id="sQb">ใช้</button></div>'
+    + '<div id="map"></div><p class="mut" style="font-size:.82rem;margin:6px 0 0">คลิกบนแผนที่เพื่อย้ายหมุด · วงกลม = พื้นที่ที่ลงเวลาได้ (แนะนำ 150–300 ม. เผื่อ GPS ในอาคารคลาดเคลื่อน)</p>'
+    + '<div style="text-align:right;margin-top:14px"><button class="btn" onclick="closeModal()">ยกเลิก</button> <button class="btn pri" id="sSave">บันทึก</button></div>');
+  if (MAP){ MAP.remove(); MAP = null; }
+  MAP = L.map('map').setView([s.lat, s.lng], s._new ? 12 : 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(MAP);
+  var mk = L.marker([s.lat, s.lng]).addTo(MAP), cir = L.circle([s.lat, s.lng], {radius:s.radius, color:'#0f766e'}).addTo(MAP);
+  var setPos = function(lat, lng, zoom){
+    $('sLa').value = (+lat).toFixed(6); $('sLo').value = (+lng).toFixed(6);
+    mk.setLatLng([lat, lng]); cir.setLatLng([lat, lng]); if (zoom) MAP.setView([lat, lng], zoom);
+  };
+  MAP.on('click', function(e){ setPos(e.latlng.lat, e.latlng.lng); });
+  $('sR').oninput = function(){ cir.setRadius(+this.value || 0); };
+  $('sLa').onchange = $('sLo').onchange = function(){ setPos(+$('sLa').value, +$('sLo').value, 16); };
+  $('sHere').onclick = function(){
+    navigator.geolocation.getCurrentPosition(function(p){ setPos(p.coords.latitude, p.coords.longitude, 17); toast('GPS ±' + Math.round(p.coords.accuracy) + ' ม.'); },
+      function(){ toast('หาตำแหน่งไม่ได้'); }, {enableHighAccuracy:true, timeout:15000});
+  };
+  $('sQb').onclick = function(){
+    var m = $('sQ').value.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/) || $('sQ').value.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (m) setPos(+m[1], +m[2], 17); else toast('ไม่พบพิกัดในข้อความ (ลิงก์ย่อ maps.app.goo.gl ใช้ไม่ได้ ให้คัดลอกพิกัดแทน)');
+  };
+  setTimeout(function(){ MAP.invalidateSize(); }, 200);
+  $('sSave').onclick = async function(){
+    var r = await call('save_site', {site:{id:s._new ? '' : s.id, name:$('sN').value, lat:$('sLa').value, lng:$('sLo').value, radius:$('sR').value, active:$('sA').value === '1'}});
+    if (r.ok){ closeModal(); toast('บันทึกแล้ว'); tabSettings(); }
+  };
+}
+function editShift(id){
+  var h = D.shifts.filter(function(x){ return x.id === id; })[0] || {site_id:(D.sites[0]||{}).id, name:'กะเช้า', start:'08:00', end:'17:00', brk:60, ot_before:0, ot_after:0, active:true, _new:true};
+  modal('<h3>' + (h._new ? 'เพิ่มกะ' : 'แก้ไขกะ ' + esc(h.id)) + '</h3>'
+    + '<label>โรงงาน</label><select id="hS">' + D.sites.map(function(s){ return '<option value="' + esc(s.id) + '"' + (s.id === h.site_id ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select>'
+    + '<label>ชื่อกะ</label><input id="hN" value="' + esc(h.name) + '">'
+    + '<div class="grid2"><div><label>เวลาเข้า</label><input id="hA" type="time" value="' + h.start + '"></div><div><label>เวลาออก</label><input id="hB" type="time" value="' + h.end + '"></div></div>'
+    + '<p class="mut" style="font-size:.82rem;margin:4px 0">ถ้าเวลาออกน้อยกว่าเวลาเข้า (เช่น 20:00–05:00) ระบบถือเป็นกะข้ามวัน</p>'
+    + '<div class="grid2"><div><label>พัก (นาที)</label><input id="hK" type="number" min="0" value="' + h.brk + '"></div>'
+    + '<div><label>สถานะ</label><select id="hX"><option value="1">ใช้งาน</option><option value="0"' + (h.active ? '' : ' selected') + '>ปิด</option></select></div></div>'
+    + '<div class="grid2"><div><label>OT ก่อนเข้างาน สูงสุด (นาที)</label><input id="hO1" type="number" min="0" value="' + h.ot_before + '"></div>'
+    + '<div><label>OT หลังเลิกงาน สูงสุด (นาที)</label><input id="hO2" type="number" min="0" value="' + h.ot_after + '"></div></div>'
+    + '<p class="mut" style="font-size:.82rem">ตัวอย่าง: OT หลังเลิกงานสูงสุด 30 → ออก 17:20 ได้ 20 นาที, ออก 17:45 ได้ 30 นาที</p>'
+    + '<div style="text-align:right;margin-top:14px"><button class="btn" onclick="closeModal()">ยกเลิก</button> <button class="btn pri" id="hSave">บันทึก</button></div>');
+  $('hSave').onclick = async function(){
+    var r = await call('save_shift', {shift:{id:h._new ? '' : h.id, site_id:$('hS').value, name:$('hN').value, start:$('hA').value, end:$('hB').value,
+      brk:$('hK').value, ot_before:$('hO1').value, ot_after:$('hO2').value, active:$('hX').value === '1'}});
+    if (r.ok){ closeModal(); toast('บันทึกแล้ว'); tabSettings(); }
+  };
+}
+</script>
+</body>
+</html>

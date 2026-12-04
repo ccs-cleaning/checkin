@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>CCS ลงเวลาทำงาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--g:#16a34a;--gd:#15803d;--o:#ea580c;--od:#c2410c;--ink:#1f2937;--mut:#6b7280;--bg:#f3f4f6;--card:#fff;--red:#dc2626;--yel:#ca8a04}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',system-ui,sans-serif;font-size:20px;line-height:1.45}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .top img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#ddd}
+  .top .who{font-weight:700;font-size:1.15rem}
+  .top .sub{color:var(--mut);font-size:.85rem}
+  .card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .clock{text-align:center}
+  .clock .t{font-size:3.2rem;font-weight:700;letter-spacing:1px;line-height:1.1}
+  .clock .d{color:var(--mut);font-size:1rem}
+  .st{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:1.05rem}
+  .st:last-child{border-bottom:0}
+  .st b{font-size:1.2rem}
+  .ok{color:var(--g)} .no{color:var(--mut)}
+  .btns{display:grid;gap:14px;margin:6px 0 14px}
+  .big{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:0;border-radius:22px;color:#fff;
+       font-family:inherit;font-weight:700;font-size:1.9rem;padding:26px 10px;box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer}
+  .big:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+  .big.in{background:var(--g)} .big.out{background:var(--o)}
+  .big.dim{opacity:.45}
+  .big .ic{font-size:2.2rem}
+  .link{display:block;width:100%;background:#fff;border:2px solid #d1d5db;border-radius:14px;padding:14px;font-family:inherit;
+        font-size:1.05rem;color:var(--ink);margin-bottom:10px;cursor:pointer;text-align:center}
+  h2{font-size:1.3rem;margin:0 0 10px}
+  label{display:block;font-weight:600;margin:12px 0 6px}
+  input,select,textarea{width:100%;font-family:inherit;font-size:1.25rem;padding:12px;border:2px solid #d1d5db;border-radius:12px;background:#fff}
+  input:focus,textarea:focus,select:focus{outline:0;border-color:var(--g)}
+  .primary{width:100%;background:var(--g);color:#fff;border:0;border-radius:14px;padding:16px;font-family:inherit;font-size:1.3rem;font-weight:700;margin-top:16px;cursor:pointer}
+  .primary:disabled{background:#9ca3af}
+  .ghost{width:100%;background:transparent;border:0;color:var(--mut);font-family:inherit;font-size:1.05rem;padding:12px;margin-top:6px;cursor:pointer}
+  .note{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px;font-size:.9rem;color:#14532d}
+  .note a{color:#15803d}
+  .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px}
+  .chk input{width:28px;height:28px;flex:none;margin-top:2px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg button{padding:14px;border-radius:12px;border:2px solid #d1d5db;background:#fff;font-family:inherit;font-size:1.2rem;font-weight:600;cursor:pointer}
+  .seg button.on{border-color:var(--g);background:#f0fdf4;color:var(--gd)}
+  .mini{font-size:.85rem;color:var(--mut)}
+  .tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;background:#eee}
+  .tag.wait{background:#fef9c3;color:#854d0e}.tag.yes{background:#dcfce7;color:#166534}.tag.nope{background:#fee2e2;color:#991b1b}
+  .emp{display:flex;justify-content:space-between;align-items:center;padding:14px;border:2px solid #e5e7eb;border-radius:12px;margin-bottom:8px;background:#fff;cursor:pointer;font-size:1.1rem}
+  /* ทับหน้าจอระหว่างขั้นตอน */
+  #ov{position:fixed;inset:0;background:rgba(17,24,39,.96);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:10}
+  #ov.show{display:flex}
+  #ov .msg{font-size:1.5rem;font-weight:700;white-space:pre-line;margin:16px 0 6px}
+  #ov .sub{font-size:1.05rem;opacity:.85;white-space:pre-line}
+  #ov .icon{font-size:5rem;line-height:1}
+  #ov button{margin-top:26px;min-width:220px;border:0;border-radius:16px;padding:16px 26px;font-family:inherit;font-size:1.35rem;font-weight:700;cursor:pointer}
+  #ov .b1{background:#fff;color:#111}
+  #ov .b2{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);margin-top:12px}
+  .spin{width:64px;height:64px;border:7px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #cam{display:none;flex-direction:column;align-items:center;width:100%}
+  #cam video{width:min(80vw,360px);height:min(80vw,360px);object-fit:cover;border-radius:50%;transform:scaleX(-1);background:#000;border:6px solid #fff}
+  .shoot{width:96px;height:96px;border-radius:50%;background:#fff;border:8px solid #9ca3af;margin-top:22px;cursor:pointer}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="card clock" id="boot"><div class="mini">กำลังโหลด…</div></div>
+</div>
+
+<!-- ทับหน้าจอ: หาตำแหน่ง / ถ่ายรูป / ผลลัพธ์ -->
+<div id="ov">
+  <div id="ovBody"></div>
+  <div id="cam">
+    <div class="msg" id="camTitle">ถ่ายรูปหน้าตัวเอง</div>
+    <div class="sub">มองกล้อง แล้วกดปุ่มกลมสีขาว</div>
+    <video id="vid" playsinline autoplay muted></video>
+    <button class="shoot" id="shootBtn" aria-label="ถ่ายรูป"></button>
+    <button class="b2" id="camCancel">ยกเลิก</button>
+  </div>
+</div>
+<input type="file" id="fileCam" accept="image/*" capture="user" class="hide">
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+var S = {me:null, proxyList:null};
+var $ = function(id){ return document.getElementById(id); };
+var esc = App.esc;
+var clockTimer = null;
+
+// ─────────────────── เริ่มต้น ───────────────────
+(async function start(){
+  try {
+    if (!(await App.init())) return;
+    await loadMe();
+  } catch (e){ fatal(e); }
+})();
+
+function fatal(e){
+  var auth = e && e.auth;
+  $('app').innerHTML = '<div class="card" style="text-align:center"><div style="font-size:3rem">⚠️</div>'
+    + '<p style="font-size:1.15rem">' + esc(e && e.message || e) + '</p>'
+    + '<button class="primary" onclick="' + (auth ? 'App.relogin()' : 'location.reload()') + '">ลองใหม่</button></div>';
+}
+
+async function loadMe(){
+  var r = await App.api('me');
+  if (!r.ok) throw new Error(r.error);
+  S.me = r;
+  render();
+}
+
+function render(){
+  var me = S.me;
+  if (me.status === 'bound') return renderMain();
+  if (me.status === 'pending') return renderPending();
+  return renderBind();
+}
+
+function header(){
+  var u = S.me.user;
+  var name = S.me.emp ? S.me.emp.name : u.name;
+  var sub = S.me.emp ? 'รหัส ' + S.me.emp.code : 'ชื่อใน LINE';
+  return '<div class="top">' + (u.picture ? '<img src="' + esc(u.picture) + '" alt="">' : '')
+    + '<div><div class="who">' + esc(name) + '</div><div class="sub">' + esc(sub) + ' · ' + esc(CONFIG.COMPANY) + '</div></div></div>';
+}
+
+// ─────────────────── ผูกบัญชีครั้งแรก ───────────────────
+function renderBind(){
+  var supBtn = S.me.role ? '<button class="link" onclick="openProxy()">👥 ลงเวลาแทนพนักงาน</button>' : '';
+  $('app').innerHTML = header()
+    + '<div class="card"><h2>ลงทะเบียนครั้งแรก</h2>'
+    + (S.me.note ? '<p style="color:var(--red)">' + esc(S.me.note) + '</p>' : '')
+    + '<label for="code">รหัสพนักงานของคุณ</label>'
+    + '<input id="code" inputmode="numeric" autocomplete="off" placeholder="เช่น 3250">'
+    + '<div class="note" style="margin-top:14px">ระบบจะเก็บ <b>รูปถ่าย</b> และ <b>ตำแหน่ง GPS เฉพาะตอนกดลงเวลา</b> '
+    + 'เพื่อใช้ตรวจสอบเวลาทำงาน ไม่ติดตามตำแหน่งตลอดเวลา รูปเก็บไว้ไม่เกิน 3 เดือน '
+    + '<a href="privacy.html" target="_blank">อ่านรายละเอียด</a></div>'
+    + '<label class="chk"><input type="checkbox" id="consent"> ฉันอ่านและยอมรับแล้ว</label>'
+    + '<button class="primary" id="bindBtn">ส่งให้ HR อนุมัติ</button></div>' + supBtn;
+  $('bindBtn').onclick = async function(){
+    var code = $('code').value.trim();
+    if (!code) return alertBox('กรุณาใส่รหัสพนักงาน');
+    if (!$('consent').checked) return alertBox('กรุณาติ๊ก "ฉันอ่านและยอมรับแล้ว"');
+    this.disabled = true; this.textContent = 'กำลังส่ง…';
+    try {
+      var r = await App.api('bind', {code: code, consent: true});
+      if (!r.ok){ alertBox(r.error); this.disabled = false; this.textContent = 'ส่งให้ HR อนุมัติ'; return; }
+      await loadMe();
+    } catch (e){ fatal(e); }
+  };
+}
+
+function renderPending(){
+  var supBtn = S.me.role ? '<button class="link" onclick="openProxy()">👥 ลงเวลาแทนพนักงาน</button>' : '';
+  $('app').innerHTML = header()
+    + '<div class="card" style="text-align:center"><div style="font-size:3.5rem">⏳</div>'
+    + '<h2>รอ HR อนุมัติ</h2><p>ส่งคำขอผูกกับรหัสพนักงาน <b>' + esc(S.me.pendingCode) + '</b> แล้ว<br>เมื่อ HR อนุมัติจะใช้งานได้ทันที</p>'
+    + '<button class="primary" onclick="location.reload()">ตรวจสอบอีกครั้ง</button></div>' + supBtn;
+}
+
+// ─────────────────── หน้าหลัก ───────────────────
+function lastOf(type){
+  var list = (S.me.recent || []).filter(function(r){ return r.type === type; });
+  return list[list.length - 1] || null;
+}
+function renderMain(){
+  var lin = lastOf('เข้างาน'), lout = lastOf('ออกงาน');
+  var working = lin && (!lout || (lout.date + lout.time) < (lin.date + lin.time));
+  var row = function(label, r){
+    return '<div class="st"><span>' + label + '</span>' + (r
+      ? '<span class="ok"><b>' + esc(r.time) + ' น.</b> ✓<div class="mini" style="text-align:right">' + esc(r.site) + (r.date !== App.todayStr() ? ' · ' + App.thaiDate(r.date) : '') + '</div></span>'
+      : '<span class="no">ยังไม่กด</span>') + '</div>';
+  };
+  var fixes = (S.me.fixes || []).map(function(f){
+    var cls = f.status === 'อนุมัติ' ? 'yes' : f.status === 'ปฏิเสธ' ? 'nope' : 'wait';
+    return '<div class="st"><span class="mini">' + App.thaiDate(f.work_date) + ' ' + esc(f.type) + ' ' + esc(f.time) + '</span><span class="tag ' + cls + '">' + esc(f.status) + '</span></div>';
+  }).join('');
+  $('app').innerHTML = header()
+    + '<div class="card clock"><div class="t" id="clk">--:--</div><div class="d" id="dte"></div></div>'
+    + '<div class="card">' + row('เข้างาน', working || (lin && lout) ? lin : null) + row('ออกงาน', working ? null : lout) + '</div>'
+    + '<div class="btns">'
+    + '<button class="big in' + (working ? ' dim' : '') + '" onclick="punchFlow(\'in\')"><span class="ic">☀️</span>เข้างาน</button>'
+    + '<button class="big out' + (working ? '' : ' dim') + '" onclick="punchFlow(\'out\')"><span class="ic">🏠</span>ออกงาน</button>'
+    + '</div>'
+    + '<button class="link" onclick="openFix()">📝 ลืมกด / ขอแก้เวลา</button>'
+    + (S.me.role ? '<button class="link" onclick="openProxy()">👥 ลงเวลาแทนพนักงาน</button>' : '')
+    + (fixes ? '<div class="card"><h2 style="font-size:1.05rem">คำขอแก้เวลาล่าสุด</h2>' + fixes + '</div>' : '');
+  tick();
+  clearInterval(clockTimer); clockTimer = setInterval(tick, 1000);
+}
+function tick(){
+  var c = $('clk'); if (!c) return;
+  var now = new Date();
+  c.textContent = now.toLocaleTimeString('th-TH', {timeZone:'Asia/Bangkok', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  $('dte').textContent = now.toLocaleDateString('th-TH', {timeZone:'Asia/Bangkok', weekday:'long', day:'numeric', month:'long', year:'numeric'});
+}
+
+// ─────────────────── ขั้นตอนลงเวลา ───────────────────
+function ov(html){ $('cam').style.display = 'none'; $('ovBody').innerHTML = html; $('ovBody').style.display = ''; $('ov').classList.add('show'); }
+function ovClose(){ stopCam(); $('ov').classList.remove('show'); }
+function ovStep(msg, sub){ ov('<div class="spin" style="margin:0 auto"></div><div class="msg">' + esc(msg) + '</div><div class="sub">' + esc(sub || '') + '</div>'); }
+function ovResult(kind, msg, sub, retry){
+  var icon = {ok:'✅', warn:'⚠️', bad:'❌'}[kind];
+  ov('<div class="icon">' + icon + '</div><div class="msg">' + esc(msg) + '</div><div class="sub">' + esc(sub || '') + '</div>'
+    + (retry ? '<button class="b1" id="ovRetry">ลองใหม่</button><button class="b2" onclick="ovClose()">ปิด</button>'
+             : '<button class="b1" onclick="ovClose()">ตกลง</button>'));
+  if (retry) $('ovRetry').onclick = retry;
+  if (kind === 'ok' && navigator.vibrate) navigator.vibrate(200);
+}
+function alertBox(msg){ ovResult('warn', msg, '', null); }
+
+/** หาตำแหน่ง: รอให้แม่นขึ้นได้สูงสุด ~10 วินาที */
+function getPosition(){
+  return new Promise(function(resolve, reject){
+    if (!navigator.geolocation) return reject(new Error('มือถือเครื่องนี้ไม่รองรับ GPS'));
+    var best = null, done = false, wid;
+    var finish = function(){ if (done) return; done = true; navigator.geolocation.clearWatch(wid); clearTimeout(tm);
+      best ? resolve(best) : reject(new Error('หาตำแหน่งไม่ได้\nลองเปิด GPS แล้วออกไปที่โล่ง จากนั้นกดใหม่')); };
+    var tm = setTimeout(finish, 10000);
+    wid = navigator.geolocation.watchPosition(function(p){
+      if (!best || p.coords.accuracy < best.accuracy) best = {lat:p.coords.latitude, lng:p.coords.longitude, accuracy:p.coords.accuracy};
+      if (best.accuracy <= 40) finish();
+    }, function(err){
+      if (err.code === 1){ done = true; clearTimeout(tm); navigator.geolocation.clearWatch(wid);
+        reject(new Error('LINE ยังไม่ได้รับอนุญาตให้ใช้ตำแหน่ง\nไปที่ ตั้งค่ามือถือ > LINE > ตำแหน่ง แล้วเลือก "อนุญาต"')); }
+    }, {enableHighAccuracy:true, timeout:10000, maximumAge:0});
+  });
+}
+
+// กล้อง: ใช้กล้องสดก่อน ถ้าไม่ได้จึงใช้การถ่ายรูปของมือถือ
+var camStream = null;
+function stopCam(){ if (camStream){ camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; } }
+function toJpeg(src, w, h){
+  var max = 480, sc = Math.min(1, max / Math.max(w, h));
+  var cv = document.createElement('canvas');
+  cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+  cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', 0.7);
+}
+async function capturePhoto(title){
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:720}, height:{ideal:720}}, audio:false});
+      return await liveCapture(title);
+    } catch (e){ stopCam(); if (e && e.message === 'cancel') throw e; }
+  }
+  return await fileCapture(title);
+}
+function liveCapture(title){
+  return new Promise(function(resolve, reject){
+    $('ovBody').style.display = 'none'; $('cam').style.display = 'flex'; $('ov').classList.add('show');
+    $('camTitle').textContent = title;
+    var v = $('vid'); v.srcObject = camStream; v.play().catch(function(){});
+    $('shootBtn').onclick = function(){
+      if (!v.videoWidth) return;
+      var s = Math.min(v.videoWidth, v.videoHeight), cv = document.createElement('canvas');
+      cv.width = s; cv.height = s;
+      cv.getContext('2d').drawImage(v, (v.videoWidth - s)/2, (v.videoHeight - s)/2, s, s, 0, 0, s, s);
+      var data = toJpeg(cv, s, s);
+      stopCam(); $('cam').style.display = 'none';
+      resolve(data);
+    };
+    $('camCancel').onclick = function(){ stopCam(); reject(new Error('cancel')); };
+  });
+}
+function fileCapture(title){
+  return new Promise(function(resolve, reject){
+    ov('<div class="icon">📷</div><div class="msg">' + esc(title) + '</div><div class="sub">กดปุ่มด้านล่างเพื่อเปิดกล้อง</div>'
+      + '<button class="b1" id="openCam">เปิดกล้อง</button><button class="b2" id="fcCancel">ยกเลิก</button>');
+    var inp = $('fileCam'); inp.value = '';
+    $('openCam').onclick = function(){ inp.click(); };
+    $('fcCancel').onclick = function(){ reject(new Error('cancel')); };
+    inp.onchange = function(){
+      var f = inp.files && inp.files[0]; if (!f) return;
+      var img = new Image();
+      img.onload = function(){ resolve(toJpeg(img, img.naturalWidth, img.naturalHeight)); URL.revokeObjectURL(img.src); };
+      img.onerror = function(){ reject(new Error('อ่านรูปไม่ได้ กรุณาถ่ายใหม่')); };
+      img.src = URL.createObjectURL(f);
+    };
+  });
+}
+
+async function punchFlow(type, forEmp){
+  var label = type === 'in' ? 'เข้างาน' : 'ออกงาน';
+  var again = function(){ punchFlow(type, forEmp); };
+  try {
+    ovStep('กำลังหาตำแหน่งของคุณ…', 'ใช้เวลาไม่เกิน 10 วินาที');
+    var pos;
+    try { pos = await getPosition(); } catch (e){ return ovResult('bad', 'หาตำแหน่งไม่ได้', e.message, again); }
+
+    ovStep('กำลังตรวจสอบพื้นที่…');
+    var loc = await App.api('locate', {lat:pos.lat, lng:pos.lng, acc:pos.accuracy});
+    if (!loc.ok) return ovResult('bad', 'ตรวจสอบไม่สำเร็จ', loc.error, again);
+    if (!loc.inRange) return ovResult('bad', 'ยังลงเวลาไม่ได้', loc.message, again);
+
+    var photo;
+    try {
+      photo = await capturePhoto(forEmp ? 'ถ่ายรูปหน้าของ ' + (forEmp.nickname || forEmp.name) : 'ถ่ายรูปหน้าตัวเอง');
+    } catch (e){
+      if (e.message === 'cancel') return ovClose();
+      return ovResult('bad', 'ถ่ายรูปไม่ได้', e.message, again);
+    }
+
+    ovStep('กำลังบันทึก' + label + '…');
+    var r = await App.api('punch', {type:type, lat:pos.lat, lng:pos.lng, acc:pos.accuracy, photo:photo, forCode: forEmp ? forEmp.code : ''});
+    if (r.ok){
+      ovResult('ok', (forEmp ? (forEmp.nickname || forEmp.name) + '\n' : '') + r.message, r.site);
+    } else if (r.already){
+      ovResult('warn', r.error, 'ไม่ต้องกดซ้ำ');
+    } else {
+      ovResult('bad', 'บันทึกไม่สำเร็จ', r.error, again);
+    }
+    if (!forEmp && S.me.status === 'bound'){ var m = await App.api('me'); if (m.ok){ S.me = m; renderMain(); } }
+  } catch (e){
+    if (e.auth) return ovResult('bad', e.message, '', App.relogin);
+    ovResult('bad', 'เกิดข้อผิดพลาด', e.message, again);
+  }
+}
+
+// ─────────────────── ขอแก้เวลา ───────────────────
+function openFix(forEmp){
+  clearInterval(clockTimer);
+  var type = 'in';
+  $('app').innerHTML = (forEmp ? '<div class="card"><b>ขอแก้เวลาแทน:</b> ' + esc(forEmp.name) + '</div>' : header())
+    + '<div class="card"><h2>📝 ลืมกด / ขอแก้เวลา</h2>'
+    + '<label>วันที่ทำงาน</label><input type="date" id="fxDate" value="' + App.todayStr() + '">'
+    + '<label>เวลาที่จะแก้</label><div class="seg"><button id="tIn" class="on">เข้างาน</button><button id="tOut">ออกงาน</button></div>'
+    + '<label>เวลาจริง</label><input type="time" id="fxTime" value="08:00">'
+    + '<label>เหตุผล</label><textarea id="fxWhy" rows="2" placeholder="เช่น ลืมกด, มือถือแบตหมด"></textarea>'
+    + '<button class="primary" id="fxSend">ส่งคำขอ</button>'
+    + '<button class="ghost" onclick="backHome()">กลับ</button></div>';
+  $('tIn').onclick = function(){ type = 'in'; this.classList.add('on'); $('tOut').classList.remove('on'); };
+  $('tOut').onclick = function(){ type = 'out'; this.classList.add('on'); $('tIn').classList.remove('on'); };
+  $('fxSend').onclick = async function(){
+    var btn = this; btn.disabled = true; btn.textContent = 'กำลังส่ง…';
+    try {
+      var r = await App.api('fix_request', {date:$('fxDate').value, type:type, time:$('fxTime').value, reason:$('fxWhy').value, forCode: forEmp ? forEmp.code : ''});
+      if (!r.ok){ alertBox(r.error); btn.disabled = false; btn.textContent = 'ส่งคำขอ'; return; }
+      ovResult('ok', r.message, '');
+      backHome();
+    } catch (e){ fatal(e); }
+  };
+}
+async function backHome(){
+  try { var m = await App.api('me'); if (m.ok) S.me = m; } catch (e){}
+  render();
+}
+
+// ─────────────────── หัวหน้างาน: ลงเวลาแทน ───────────────────
+async function openProxy(){
+  clearInterval(clockTimer);
+  $('app').innerHTML = '<div class="card"><h2>👥 ลงเวลาแทนพนักงาน</h2><input id="pq" placeholder="ค้นหาชื่อหรือรหัส">'
+    + '<div id="plist" style="margin-top:12px"><div class="mini">กำลังโหลด…</div></div>'
+    + '<button class="ghost" onclick="backHome()">กลับ</button></div>';
+  try {
+    if (!S.proxyList){ var r = await App.api('proxy_list'); if (!r.ok) throw new Error(r.error); S.proxyList = r.employees; }
+  } catch (e){ return fatal(e); }
+  var draw = function(){
+    var q = $('pq').value.trim().toLowerCase();
+    $('plist').innerHTML = S.proxyList.filter(function(e){
+      return !q || (e.code + ' ' + e.name + ' ' + (e.nickname||'')).toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 60).map(function(e){
+      return '<div class="emp" data-code="' + esc(e.code) + '"><span>' + esc(e.name) + (e.nickname ? ' (' + esc(e.nickname) + ')' : '') + '</span><span class="mini">' + esc(e.code) + '</span></div>';
+    }).join('') || '<div class="mini">ไม่พบ</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('.emp'), function(el){
+      el.onclick = function(){ proxyEmp(S.proxyList.filter(function(x){ return x.code === el.dataset.code; })[0]); };
+    });
+  };
+  $('pq').oninput = draw; draw();
+}
+function proxyEmp(emp){
+  window._pe = emp;
+  $('app').innerHTML = '<div class="card"><div class="mini">ลงเวลาแทน</div><h2>' + esc(emp.name) + ' <span class="mini">' + esc(emp.code) + '</span></h2>'
+    + '<div class="note">ถ่ายรูปหน้าของพนักงานคนนี้ ที่หน้างาน</div></div>'
+    + '<div class="btns"><button class="big in" onclick="punchFlow(\'in\', window._pe)"><span class="ic">☀️</span>เข้างาน</button>'
+    + '<button class="big out" onclick="punchFlow(\'out\', window._pe)"><span class="ic">🏠</span>ออกงาน</button></div>'
+    + '<button class="link" onclick="openFix(window._pe)">📝 ขอแก้เวลาแทน</button>'
+    + '<button class="ghost" onclick="openProxy()">เลือกคนอื่น</button><button class="ghost" onclick="backHome()">กลับหน้าหลัก</button>';
+}
+</script>
+</body>
+</html>
